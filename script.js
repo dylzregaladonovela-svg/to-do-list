@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-// Tu configuración de Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyC1AVHoi6J4M2MIYpzwoIwsB_-urPaUA8A",
   authDomain: "to-do-lits.firebaseapp.com",
@@ -19,37 +18,50 @@ const tareasRef = collection(db, "tareas");
 const inputBox = document.getElementById("input-box");
 const listContainer = document.getElementById("list-container");
 
-// Cargar tareas desde Firebase al abrir la página
 async function mostrarTareas() {
-  listContainer.innerHTML = "";
-  const consulta = await getDocs(tareasRef);
-  consulta.forEach((documento) => {
-    const li = document.createElement("li");
-    li.textContent = documento.data().texto;
+  try {
+    listContainer.innerHTML = "";
+    const consulta = await getDocs(tareasRef);
+    consulta.forEach((documento) => {
+      const dato = documento.data();
+      // Lee "texto" (o "Titulo" si quedó alguno de prueba)
+      const contenido = dato.texto || dato.Titulo || "(Sin texto)";
 
-    const span = document.createElement("span");
-    span.innerHTML = "\u00d7"; // La "X" para borrar
-    span.onclick = async () => {
-      await deleteDoc(doc(db, "tareas", documento.id));
-      mostrarTareas();
-    };
+      const li = document.createElement("li");
+      li.textContent = contenido;
 
-    li.appendChild(span);
-    listContainer.appendChild(li);
-  });
+      const span = document.createElement("span");
+      span.innerHTML = "\u00d7";
+      span.onclick = async () => {
+        await deleteDoc(doc(db, "tareas", documento.id));
+        mostrarTareas();
+      };
+
+      li.appendChild(span);
+      listContainer.appendChild(li);
+    });
+  } catch (error) {
+    alert("Error al leer de Firebase: " + error.message);
+    console.error(error);
+  }
 }
 
-// Hacer que tu botón onclick="addTask()" funcione con type="module"
 window.addTask = async function() {
   if (inputBox.value.trim() === "") {
     alert("¡Tienes que escribir una tarea!");
     return;
   }
-  await addDoc(tareasRef, {
-    texto: inputBox.value,
-    fecha: new Date()
-  });
-  inputBox.value = "";
-  mostrarTareas();
+  try {
+    await addDoc(tareasRef, {
+      texto: inputBox.value,
+      fecha: new Date()
+    });
+    inputBox.value = "";
+    mostrarTareas();
+  } catch (error) {
+    alert("Error al guardar en Firebase: " + error.message);
+    console.error(error);
+  }
 };
+
 mostrarTareas();
